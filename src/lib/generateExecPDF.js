@@ -1,6 +1,7 @@
 // Executive PDF Generator for Rebel Hotel Co.
 
-import { orderHotelsByRevenue } from './helpers';
+import { orderHotelsByRevenue } from '@/lib/helpers';
+import exportReportPDF from '@/lib/exportReportPDF';
 const PROPERTY_HOTELS = ['AURA', 'HAFA', 'INK48', 'LIFE', 'RENWICK', 'SMYTH'];
 
 const HOTEL_NAMES = {
@@ -237,7 +238,7 @@ function buildSalaryTables(employees, hotels, cfg) {
       const deptTotal = deptEmps.reduce((s, e) => s + e.annual_salary, 0);
 
       rows += `<tr style="background:#e8f0f5;">
-        <td colspan="${3 + cols.length * 2 + 1}" style="padding:5px 8px;font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:700;color:${dc.text};text-transform:uppercase;letter-spacing:0.08em;border-left:3px solid ${dc.border};">
+        <td colspan="${4 + cols.length * 2 + 1}" style="padding:5px 8px;font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:700;color:${dc.text};text-transform:uppercase;letter-spacing:0.08em;border-left:3px solid ${dc.border};">
           ${dc.label} — ${deptEmps.length} employees &nbsp;|&nbsp; ${fmt(deptTotal)}
         </td>
       </tr>`;
@@ -249,8 +250,8 @@ function buildSalaryTables(employees, hotels, cfg) {
           <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:7.5px;">
             <span style="background:${dc.badge};color:${dc.text};padding:1px 5px;border-radius:3px;font-weight:700;font-size:7px;">${dc.label.substring(0,3).toUpperCase()}</span>
           </td>
-          <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:600;color:#1d1f1c;white-space:nowrap;">${emp.name}</td>
-          <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:7.5px;color:#6b7280;white-space:nowrap;max-width:100px;overflow:hidden;text-overflow:ellipsis;">${emp.title}</td>
+          <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:600;color:#1d1f1c;overflow-wrap:anywhere;">${emp.name}</td>
+          <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:7.5px;color:#6b7280;overflow-wrap:anywhere;">${emp.title}</td>
           <td style="padding:4px 6px;font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:700;text-align:right;color:${emp._redacted ? '#6b7280' : '#1d1f1c'};">${emp._redacted ? '<span style="font-family:monospace;letter-spacing:0.1em;color:#9ca3af;">██████</span>' : fmt(emp.annual_salary)}</td>
           ${cols.map(h => {
             const pct = emp.allocations?.[h.short_code] || 0;
@@ -288,8 +289,13 @@ function buildSalaryTables(employees, hotels, cfg) {
     return `<div class="page">
       ${pageHeader('Salary Allocation Table', pageNum + pageIdx)}
       <div class="page-content" style="font-size:7px;">
-        <div class="autofit-inner" style="width:max-content;min-width:100%;">
-        <table style="width:max-content;min-width:100%;border-collapse:collapse;table-layout:auto;">
+        <div class="autofit-inner">
+        <table class="salary-allocation" style="width:100%;border-collapse:collapse;table-layout:fixed;">
+          <colgroup>
+            <col style="width:5%;"><col style="width:12%;"><col style="width:15%;"><col style="width:8%;">
+            ${cols.map(() => `<col style="width:${23 / cols.length}%;"><col style="width:${32 / cols.length}%;">`).join('')}
+            <col style="width:5%;">
+          </colgroup>
           <thead>
             <tr style="background:#2d4b5e;">
               <th style="padding:5px 6px;color:rgba(255,255,255,0.85);font-weight:600;text-align:left;font-size:7px;letter-spacing:0.05em;font-family:Inter,Arial,sans-serif;">Dept</th>
@@ -571,7 +577,7 @@ function buildAlertsAnalytics(employees, hotels, cfg) {
 }
 
 // ─── MAIN EXPORT FUNCTION ─────────────────────────────────────────────────────
-export function generateExecPDF(employees, hotels, redactedIds = new Set(), dept = 'COMMERCIAL') {
+export async function generateExecPDF(employees, hotels, redactedIds = new Set(), dept = 'COMMERCIAL') {
   const cfg = DEPT_CONFIG[dept] || DEPT_CONFIG.COMMERCIAL;
   // Apply salary redaction — mask salary for any employee whose ID is in the set
   const employeesForPDF = employees.map(e =>
@@ -598,17 +604,21 @@ export function generateExecPDF(employees, hotels, redactedIds = new Set(), dept
     page-break-after: always;
     page-break-inside: avoid;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     flex-direction: column;
   }
   .page:last-child { page-break-after: avoid; }
   .page-content {
     flex: 1;
-    overflow: hidden;
-    padding: 0.25in 0.5in 0;
+    overflow: visible;
+    padding: 0.25in;
+    min-width: 0;
     min-height: 0;
   }
+  .autofit-inner { width: 100%; }
+  .salary-allocation th { overflow-wrap: anywhere; }
+  .salary-allocation td, .salary-allocation th { vertical-align: middle; }
   .page-footer {
     flex-shrink: 0;
     border-top: 1px solid #e2e7ed;
@@ -633,45 +643,8 @@ ${buildSalaryTables(employeesForPDF, hotels, cfg)}
 ${buildHotelBreakdown(employeesForPDF, hotels, cfg)}
 ${buildOrgChart(employeesForPDF, cfg)}
 ${buildAlertsAnalytics(employeesForPDF, hotels, cfg)}
-<script>
-  // Shrink each report page's content to fit its fixed-height page before printing.
-  function fitReport() {
-    document.querySelectorAll('.page-content').forEach(function (outer) {
-      var inner = outer.querySelector('.autofit-inner');
-      if (!inner) return;
-      // Remember the content's natural width so it is measured, not the stretched one.
-      if (!inner.dataset.naturalWidth) inner.dataset.naturalWidth = inner.style.width || 'auto';
-      inner.style.transform = '';
-      inner.style.width = inner.dataset.naturalWidth;
-      var cs = getComputedStyle(outer);
-      var availW = outer.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
-      var availH = outer.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
-      var rect = inner.getBoundingClientRect();
-      var needW = Math.max(inner.scrollWidth, Math.ceil(rect.width));
-      var needH = Math.max(inner.scrollHeight, Math.ceil(rect.height));
-      if (!needW || !needH) return;
-      // Scale to fill the page in both directions (up or down).
-      var scale = Math.min(availW / needW, availH / needH, 1.35);
-      scale = Math.max(0.15, Math.floor(scale * 100) / 100);
-      inner.style.width = Math.floor(availW / scale) + 'px';
-      inner.style.transform = 'scale(' + scale + ')';
-      inner.style.transformOrigin = 'top left';
-    });
-  }
-  // Print only after everything (fonts, images) has loaded and the report is fitted.
-  window.addEventListener('load', function () {
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
-      fitReport();
-      setTimeout(function () { window.print(); }, 300);
-    });
-  });
-</script>
 </body>
 </html>`;
 
-  const printWindow = window.open('', '_blank');
-  printWindow.document.write(html);
-  printWindow.document.close();
-  printWindow.focus();
-  // The report page triggers window.print() itself once fully loaded and fitted (see script above).
+  return exportReportPDF(html, `rebel-${dept.toLowerCase()}-talent-report-${now.toISOString().slice(0, 10)}.pdf`);
 }

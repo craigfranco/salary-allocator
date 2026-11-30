@@ -20,14 +20,14 @@ export default function ExecPDFButton({ dept = 'COMMERCIAL' }) {
   });
   const { data: hotels = [] } = useQuery({ queryKey: ['hotels'], queryFn: () => base44.entities.Hotel.list() });
 
-  const handleClick = () => {
+  const handleClick = async () => {
     const pdfEmployees = Array.isArray(scenarioData) && scenarioData.length > 0 ? scenarioData : employees;
     if (loading || !pdfEmployees.length) return;
     setLoading(true);
     try {
-      generateExecPDF(pdfEmployees, hotels, redactedIds, dept);
+      await generateExecPDF(pdfEmployees, hotels, redactedIds, dept);
     } finally {
-      setTimeout(() => setLoading(false), 1000);
+      setLoading(false);
     }
   };
 
