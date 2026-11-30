@@ -435,8 +435,8 @@ function buildOrgChart(employees, cfg) {
 
   return `<div class="page">
     ${pageHeader('Organization Chart', 5)}
-    <div class="page-content" style="display:flex;align-items:center;justify-content:center;">
-      <div style="transform:scale(0.75);transform-origin:top center;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+    <div class="page-content">
+      <div class="autofit-inner" style="width:100%;display:flex;gap:16px;justify-content:center;align-items:flex-start;flex-wrap:wrap;">
         ${roots.map(r => renderNode(r)).join('')}
       </div>
     </div>
@@ -639,10 +639,16 @@ ${buildAlertsAnalytics(employeesForPDF, hotels, cfg)}
     document.querySelectorAll('.page-content').forEach(function (outer) {
       var inner = outer.querySelector('.autofit-inner');
       if (!inner) return;
-      var pt = parseFloat(getComputedStyle(outer).paddingTop) || 0;
-      var avail = outer.clientHeight - pt - 1;
-      if (inner.scrollHeight <= avail) return;
-      var scale = Math.max(0.4, Math.floor((avail / inner.scrollHeight) * 20) / 20);
+      inner.style.transform = '';
+      inner.style.width = '';
+      var cs = getComputedStyle(outer);
+      var availW = outer.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+      var availH = outer.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+      var needW = inner.scrollWidth;
+      var needH = inner.scrollHeight;
+      if (needW <= availW && needH <= availH) return;
+      var scale = Math.min(availW / needW, availH / needH, 1);
+      scale = Math.max(0.25, Math.floor(scale * 100) / 100);
       inner.style.transform = 'scale(' + scale + ')';
       inner.style.transformOrigin = 'top left';
       inner.style.width = (100 / scale) + '%';
