@@ -436,7 +436,7 @@ function buildOrgChart(employees, cfg) {
   return `<div class="page">
     ${pageHeader('Organization Chart', 5)}
     <div class="page-content">
-      <div class="autofit-inner" style="width:100%;display:flex;gap:16px;justify-content:center;align-items:flex-start;flex-wrap:wrap;">
+      <div class="autofit-inner" style="width:max-content;display:flex;gap:16px;justify-content:center;align-items:flex-start;">
         ${roots.map(r => renderNode(r)).join('')}
       </div>
     </div>
@@ -591,7 +591,7 @@ export function generateExecPDF(employees, hotels, redactedIds = new Set(), dept
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Inter', Arial, sans-serif; color: #1d1f1c; background: #fff; }
-  @page { size: letter landscape; margin: 0; }
+  @page { size: 11in 8.5in; margin: 0; }
   .page {
     width: 11in;
     height: 8.5in;
@@ -644,14 +644,16 @@ ${buildAlertsAnalytics(employeesForPDF, hotels, cfg)}
       var cs = getComputedStyle(outer);
       var availW = outer.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
       var availH = outer.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
-      var needW = inner.scrollWidth;
-      var needH = inner.scrollHeight;
-      if (needW <= availW && needH <= availH) return;
-      var scale = Math.min(availW / needW, availH / needH, 1);
+      var rect = inner.getBoundingClientRect();
+      var needW = Math.max(inner.scrollWidth, Math.ceil(rect.width));
+      var needH = Math.max(inner.scrollHeight, Math.ceil(rect.height));
+      if (!needW || !needH) return;
+      // Scale to fill the page in both directions (up or down).
+      var scale = Math.min(availW / needW, availH / needH, 1.35);
       scale = Math.max(0.25, Math.floor(scale * 100) / 100);
+      inner.style.width = Math.floor(availW / scale) + 'px';
       inner.style.transform = 'scale(' + scale + ')';
       inner.style.transformOrigin = 'top left';
-      inner.style.width = (100 / scale) + '%';
     });
   }
   // Print only after everything (fonts, images) has loaded and the report is fitted.
