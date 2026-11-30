@@ -288,8 +288,8 @@ function buildSalaryTables(employees, hotels, cfg) {
     return `<div class="page">
       ${pageHeader('Salary Allocation Table', pageNum + pageIdx)}
       <div class="page-content" style="font-size:7px;">
-        <div class="autofit-inner">
-        <table style="width:100%;border-collapse:collapse;">
+        <div class="autofit-inner" style="width:max-content;min-width:100%;">
+        <table style="width:max-content;min-width:100%;border-collapse:collapse;table-layout:auto;">
           <thead>
             <tr style="background:#2d4b5e;">
               <th style="padding:5px 6px;color:rgba(255,255,255,0.85);font-weight:600;text-align:left;font-size:7px;letter-spacing:0.05em;font-family:Inter,Arial,sans-serif;">Dept</th>
@@ -639,8 +639,10 @@ ${buildAlertsAnalytics(employeesForPDF, hotels, cfg)}
     document.querySelectorAll('.page-content').forEach(function (outer) {
       var inner = outer.querySelector('.autofit-inner');
       if (!inner) return;
+      // Remember the content's natural width so it is measured, not the stretched one.
+      if (!inner.dataset.naturalWidth) inner.dataset.naturalWidth = inner.style.width || 'auto';
       inner.style.transform = '';
-      inner.style.width = '';
+      inner.style.width = inner.dataset.naturalWidth;
       var cs = getComputedStyle(outer);
       var availW = outer.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
       var availH = outer.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
@@ -650,7 +652,7 @@ ${buildAlertsAnalytics(employeesForPDF, hotels, cfg)}
       if (!needW || !needH) return;
       // Scale to fill the page in both directions (up or down).
       var scale = Math.min(availW / needW, availH / needH, 1.35);
-      scale = Math.max(0.25, Math.floor(scale * 100) / 100);
+      scale = Math.max(0.15, Math.floor(scale * 100) / 100);
       inner.style.width = Math.floor(availW / scale) + 'px';
       inner.style.transform = 'scale(' + scale + ')';
       inner.style.transformOrigin = 'top left';
