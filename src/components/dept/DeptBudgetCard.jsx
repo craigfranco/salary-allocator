@@ -1,5 +1,5 @@
-import React from 'react';
-import { Building2, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { Building2, Users, Pencil, Check, X } from 'lucide-react';
 import { formatCurrency, HOTEL_COLORS } from '@/lib/helpers';
 
 const DEPT_BUDGET_FIELDS = {
@@ -8,11 +8,22 @@ const DEPT_BUDGET_FIELDS = {
   ENGINEERING: 'engineering_payroll_budget',
 };
 
-export default function DeptBudgetCard({ hotel, dept, deptLabel, allocatedTotal, employeeCount, onClick }) {
+export default function DeptBudgetCard({ hotel, dept, deptLabel, allocatedTotal, employeeCount, onClick, canEdit = false, onSaveBudget }) {
+  const [editing, setEditing] = useState(false);
+  const [budgetValue, setBudgetValue] = useState('');
   const accent = HOTEL_COLORS[hotel.short_code] || HOTEL_COLORS.CORP;
   const rev = hotel.total_revenue_budget || 0;
   const pct = rev > 0 ? (allocatedTotal / rev) * 100 : 0;
-  const budget = (dept && DEPT_BUDGET_FIELDS[dept] ? hotel[DEPT_BUDGET_FIELDS[dept]] : hotel.sm_payroll_budget) || 0;
+  const budgetField = dept && DEPT_BUDGET_FIELDS[dept] ? DEPT_BUDGET_FIELDS[dept] : 'sm_payroll_budget';
+  const budget = hotel[budgetField] || 0;
+  const startEdit = () => {
+    setBudgetValue(String(budget));
+    setEditing(true);
+  };
+  const saveEdit = () => {
+    onSaveBudget?.({ [budgetField]: parseFloat(budgetValue) || 0 });
+    setEditing(false);
+  };
   const remaining = budget - allocatedTotal;
   const isOver = budget > 0 && allocatedTotal > budget;
   const pctUsed = budget > 0 ? Math.min((allocatedTotal / budget) * 100, 100) : 0;
@@ -48,8 +59,38 @@ export default function DeptBudgetCard({ hotel, dept, deptLabel, allocatedTotal,
             <p className="text-sm font-bold tabular-nums">{formatCurrency(rev)}</p>
           </div>
           <div className="bg-muted/30 rounded-xl p-3">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">{deptLabel} Budget</p>
-            <p className="text-sm font-bold tabular-nums">{formatCurrency(budget)}</p>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{deptLabel} Budget</p>
+              {canEdit && !editing && (
+                <button
+                  type="button"
+                  title="Edit budget"
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={(e) => { e.stopPropagation(); startEdit(); }}
+                >
+                  <Pencil className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            {editing ? (
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="number"
+                  autoFocus
+                  value={budgetValue}
+                  onChange={(e) => setBudgetValue(e.target.value)}
+                  className="h-7 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+                <button type="button" title="Save budget" className="text-emerald-600 dark:text-emerald-400" onClick={saveEdit}>
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" title="Cancel" className="text-muted-foreground" onClick={() => setEditing(false)}>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm font-bold tabular-nums">{formatCurrency(budget)}</p>
+            )}
           </div>
           <div className="bg-muted/30 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">{deptLabel} Allocated</p>

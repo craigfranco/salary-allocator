@@ -11,7 +11,7 @@ const DEPTS = [
   { key: 'SALES',   label: 'S&M',     dot: 'bg-purple-500', text: 'text-purple-600 dark:text-purple-400' },
 ];
 
-export default function HotelBudgetCard({ hotel, allocatedTotal, employeeCount, employees = [], onUpdate, onDelete, onClick }) {
+export default function HotelBudgetCard({ hotel, allocatedTotal, employeeCount, employees = [], onUpdate, onDelete, onClick, canEdit = true }) {
   const [editing, setEditing] = useState(false);
   const [roomRev, setRoomRev] = useState(hotel.total_revenue_budget);
   const [payroll, setPayroll] = useState(hotel.sm_payroll_budget);
@@ -74,12 +74,16 @@ export default function HotelBudgetCard({ hotel, allocatedTotal, employeeCount, 
                   <Users className="w-3 h-3" />{employeeCount}
                 </span>
               )}
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Remove hotel">
-                <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={(e) => { e.stopPropagation(); setEditing(true); }}>
-              <Pencil className="w-3.5 h-3.5" />
-            </Button>
+              {canEdit && (
+                <>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Remove hotel">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={(e) => { e.stopPropagation(); setEditing(true); }} title="Edit budgets">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                </>
+              )}
             </div>
           ) : (
             <div className="flex gap-1">

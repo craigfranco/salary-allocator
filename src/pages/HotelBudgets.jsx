@@ -8,7 +8,7 @@ import HotelDrillDown from '@/components/budget/HotelDrillDown';
 import DeptBreakdownRollup from '@/components/budget/DeptBreakdownRollup';
 import StatCard from '@/components/ui/StatCard';
 import EmployeeForm from '@/components/salary/EmployeeForm';
-import { getHotelAllocatedTotal, formatCurrency, orderHotelsByRevenue } from '@/lib/helpers';
+import { getHotelAllocatedTotal, orderHotelsByRevenue } from '@/lib/helpers';
 import HotelFormDialog from '@/components/budget/HotelFormDialog';
 import { useScenario } from '@/lib/ScenarioContext';
 import { formatCurrency as fmt } from '@/lib/helpers';
@@ -25,6 +25,9 @@ export default function HotelBudgets() {
   const [formOpen, setFormOpen] = useState(false);
   const qc = useQueryClient();
   const { activeScenario, scenarioData, setScenarioData } = useScenario();
+
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => base44.auth.me() });
+  const isAdmin = me?.role === 'admin';
 
   const { data: hotels = [] } = useQuery({ queryKey: ['hotels'], queryFn: () => base44.entities.Hotel.list() });
   const { data: employees = [] } = useQuery({ queryKey: ['employees'], queryFn: () => base44.entities.Employee.list() });
@@ -133,11 +136,13 @@ export default function HotelBudgets() {
             {suppressedCount > 0 && <span className="ml-2 text-amber-500 font-medium">· {suppressedCount} employee(s) suppressed</span>}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button onClick={() => setAddOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Hotel
-          </Button>
-        </div>
+        {isAdmin && (
+          <div className="flex items-center gap-3">
+            <Button onClick={() => setAddOpen(true)} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Hotel
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Summary stats */}
@@ -172,6 +177,7 @@ export default function HotelBudgets() {
               onUpdate={(data) => updateMutation.mutate({ id: hotel.id, data })}
               onDelete={() => setDeleteHotel(hotel)}
               onClick={() => setDrillHotel(hotel)}
+              canEdit={isAdmin}
             />
           );
         })}

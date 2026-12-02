@@ -21,6 +21,13 @@ export default function DeptBudgets({ dept }) {
     mutationFn: (data) => base44.entities.Hotel.create(data),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hotels'] }); setAddOpen(false); },
   });
+  const budgetMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Hotel.update(id, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['hotels'] }),
+  });
+
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => base44.auth.me() });
+  const isAdmin = me?.role === 'admin';
 
   const { data: staff = [] } = useQuery({ queryKey: ['deptstaff', dept], queryFn: () => base44.entities.DeptStaff.filter({ department: dept }) });
   const { data: hotels = [] } = useQuery({ queryKey: ['hotels'], queryFn: () => base44.entities.Hotel.list() });
@@ -63,9 +70,11 @@ export default function DeptBudgets({ dept }) {
           <h2 className="text-2xl font-display font-bold text-foreground">{deptLabel} Hotel Budgets</h2>
           <p className="text-sm text-muted-foreground mt-1">Per-hotel {deptLabel} payroll budgets vs. allocated salaries · 2027</p>
         </div>
-        <Button onClick={() => setAddOpen(true)} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Hotel
-        </Button>
+        {isAdmin && (
+          <Button onClick={() => setAddOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Hotel
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -88,6 +97,8 @@ export default function DeptBudgets({ dept }) {
               allocatedTotal={getHotelAllocatedTotal(activeStaff, hotel.short_code)}
               employeeCount={empCount}
               onClick={() => setDrillHotel(hotel)}
+              canEdit={isAdmin}
+              onSaveBudget={(data) => budgetMutation.mutate({ id: hotel.id, data })}
             />
           );
         })}
